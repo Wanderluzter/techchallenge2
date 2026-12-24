@@ -325,6 +325,14 @@ O repositório deve demonstrar o uso adequado de **Git** durante o desenvolvimen
 
 ---
 
+## Página de demonstração
+
+A pasta `site/` tem uma página estática (HTML, CSS e JavaScript, sem build) que apresenta a arquitetura, as camadas com suas tabelas e grãos, as 30 validações de qualidade, o monitoramento e o FinOps. Ela mostra o desenho que está no código e não consulta o BigQuery.
+
+Para publicar na Vercel, importe o repositório sem mudar nada: o `vercel.json` da raiz não instala nem builda nada e serve só a pasta `site/`. Para ver localmente: `python -m http.server -d site 8000`. Os notebooks não dependem dessa pasta.
+
+---
+
 ## 14. Vídeo executivo
 
 O grupo deverá gravar um vídeo de até **5 minutos** em linguagem executiva, cobrindo:

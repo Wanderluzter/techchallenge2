@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pipeline de Dados de Alfabetização (Tech Challenge FIAP)</title>
+  <meta name="description" content="Pipeline híbrida em arquitetura medalhão que junta os dados do INEP sobre alfabetização com dados territoriais, com 30 validações de qualidade, monitoramento e controle de custos." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%233b82f6'/><path d='M8 10h16M8 16h16M8 22h16' stroke='white' stroke-width='3' stroke-linecap='round'/></svg>" />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div>
+        <p class="eyebrow">Tech Challenge 2 · Pós Tech FIAP AI Scientist</p>
+        <h1>Pipeline de dados da alfabetização no Brasil</h1>
+        <p class="lead">Desenho e implementação de uma pipeline híbrida (batch e streaming) em arquitetura medalhão, que extrai do BigQuery os dados do INEP sobre o Indicador Criança Alfabetizada, padroniza, integra com o diretório de UFs e municípios e entrega uma camada analítica pronta para BI e machine learning.</p>
+        <div class="badges">
+          <span class="badge">Databricks</span><span class="badge">Apache Spark</span><span class="badge">Delta Lake</span>
+          <span class="badge">BigQuery</span><span class="badge">Base dos Dados</span><span class="badge">Azure</span><span class="badge">MLflow</span>
+        </div>
+      </div>
+      <a class="btn" href="https://github.com/Wanderluzter/techchallenge2" target="_blank" rel="noopener noreferrer">Código no GitHub ↗</a>
+    </header>
+
+    <div class="grid g4" style="margin-bottom:8px">
+      <div class="card stat"><div class="k">Fontes</div><div class="v">6</div><div class="d">tabelas do INEP no BigQuery</div></div>
+      <div class="card stat"><div class="k">Silver</div><div class="v">8</div><div class="d">tabelas tratadas e integradas</div></div>
+      <div class="card stat"><div class="k">Gold</div><div class="v">5</div><div class="d">produtos analíticos</div></div>
+      <div class="card stat"><div class="k">Qualidade</div><div class="v">30</div><div class="d">validações automáticas</div></div>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Seções">
+      <button class="tab" role="tab" id="t-arq" aria-controls="arquitetura">Arquitetura</button>
+      <button class="tab" role="tab" id="t-qual" aria-controls="qualidade">Qualidade</button>
+      <button class="tab" role="tab" id="t-ops" aria-controls="operacao">Monitoramento e custos</button>
+      <button class="tab" role="tab" id="t-ctx" aria-controls="contexto">Contexto e IA</button>
+    </nav>
+
+    <section class="panel" id="arquitetura" role="tabpanel" aria-labelledby="t-arq">
+      <p class="lead" style="margin-bottom:14px">Clique em cada etapa para ver as tabelas, o grão e o que acontece nela.</p>
+      <div class="flow" id="flow"></div>
+      <div class="card" style="margin-top:14px" id="flow-detail"></div>
+    </section>
+
+    <section class="panel" id="qualidade" role="tabpanel" aria-labelledby="t-qual" hidden>
+      <p class="lead" style="margin-bottom:12px">As 30 verificações que o notebook roda depois de montar as camadas, com o relatório de quantas passaram e quais falharam. Filtre por tipo:</p>
+      <div class="chips" id="filtros" style="margin-bottom:14px"></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Tipo</th><th>Tabela</th><th>Regra</th></tr></thead>
+          <tbody id="checks"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" id="operacao" role="tabpanel" aria-labelledby="t-ops" hidden>
+      <div class="grid g2">
+        <div class="card">
+          <h2>Monitoramento</h2>
+          <ul class="clean">
+            <li><b>Falhas de ingestão:</b> taxa de erro por carga e por origem.</li>
+            <li><b>Latência:</b> tempo entre a extração no BigQuery e a gravação na Bronze.</li>
+            <li><b>Volume:</b> linhas processadas por tabela e por execução.</li>
+            <li><b>Qualidade:</b> nulos, duplicidades e quebras de chave.</li>
+            <li><b>Freshness:</b> data da última carga bem-sucedida de cada tabela.</li>
+            <li><b>Alertas:</b> aviso automático em falha crítica de ingestão ou validação.</li>
+            <li><b>Custo:</b> armazenamento por camada e computação por execução.</li>
+          </ul>
+          <p class="small muted" style="margin-top:10px">Um notebook de dashboard acompanha volumetria, qualidade e os indicadores da camada Gold.</p>
+        </div>
+        <div class="card">
+          <h2>FinOps</h2>
+          <ul class="clean">
+            <li><b>Delta/Parquet</b> com compressão colunar para gravar e ler menos.</li>
+            <li><b>bronze_alunos</b>, a maior tabela, particionada por ano; tabelas pequenas sem partição.</li>
+            <li><b>Streaming incremental</b> limitado por (ano, rede), sem reprocessar tudo.</li>
+            <li><b>Gold seletiva:</b> só os produtos que alguém consome são materializados.</li>
+            <li><b>Broadcast join</b> com a dimensão de municípios para evitar shuffle.</li>
+            <li><b>Projeção de colunas</b> no BigQuery, que cobra por byte lido.</li>
+            <li>Consultas analíticas nunca leem a Bronze direto.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="section card">
+        <h3>Decisões de arquitetura</h3>
+        <div class="grid g3" style="margin-top:8px">
+          <div><b>Batch e streaming</b><p class="small">Batch para histórico e dados que mudam pouco; streaming para novas medições e revisões de metas, com menos latência.</p></div>
+          <div><b>Lakehouse</b><p class="small">Engenharia, análise e ML no mesmo lugar, sem silos nem cópias entre data lake e data warehouse.</p></div>
+          <div><b>Custo e desempenho</b><p class="small">Materialização seletiva na Gold e nenhuma varredura ampla da Bronze para BI.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="contexto" role="tabpanel" aria-labelledby="t-ctx" hidden>
+      <div class="grid g2">
+        <div class="card">
+          <h2>O problema</h2>
+          <p>Em 2023 a Pesquisa Alfabetiza Brasil, do INEP, definiu 743 pontos na escala do Saeb como o corte para considerar uma criança alfabetizada ao fim do 2º ano. Daí nasceu o Indicador Criança Alfabetizada, e a meta nacional é que todas as crianças estejam alfabetizadas até 2030.</p>
+          <p>Para entender o que move esse indicador é preciso juntar resultados, metas e território de fontes diferentes, com qualidade e custo sob controle. É isso que a pipeline entrega.</p>
+        </div>
+        <div class="card">
+          <h2>O que a Gold permite</h2>
+          <ul class="dots">
+            <li>Modelos preditivos de alfabetização por município.</li>
+            <li>Análise de desigualdade educacional por território.</li>
+            <li>Agrupamento de municípios por perfil de proficiência.</li>
+            <li>Priorização de políticas públicas pelo gap entre meta e resultado.</li>
+          </ul>
+          <p class="small muted" style="margin-top:10px">O notebook de ML do repositório mostra o primeiro uso: um Random Forest, com tracking no MLflow, que classifica municípios em risco de não atingir a meta de 2030. O Tech Challenge 3 continua daqui.</p>
+        </div>
+        <div class="card">
+          <h3>Fontes externas previstas</h3>
+          <p class="small">Censo Escolar, IBGE (Censo e PNAD), Atlas do Desenvolvimento Humano, Cadastro Único, malha territorial do IBGE e FUNDEB, para enriquecer a Gold quando agregarem poder explicativo.</p>
+        </div>
+        <div class="card">
+          <h3>Sobre esta página</h3>
+          <p class="small">Mostra o desenho e as regras que estão no código do repositório. A extração real precisa de credenciais do BigQuery, então nenhum dado é consultado daqui.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>Tech Challenge da Fase 2 · Pós Tech FIAP AI Scientist</span>
+      <span>Dados: <code>basedosdados.br_inep_avaliacao_alfabetizacao</code></span>
+    </footer>
+  </div>
+  <script src="assets/tabs.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
